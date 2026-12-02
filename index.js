@@ -1,15 +1,9 @@
+require("dotenv").config();
 const morgan = require("morgan");
 const express = require("express");
 const app = express();
 const cors = require("cors");
-
-// const requestLogger = (request, response, next) => {
-//   console.log("Method", request.method);
-//   console.log("Path", request.path);
-//   console.log("Body", request.body);
-//   console.log("---");
-//   next();
-// };
+const Note = require("./models/note");
 
 const unknownEndpoint = (request, response) => {
   response.status(404).send({
@@ -29,30 +23,14 @@ app.use(morgan("tiny"));
 app.use(express.static("dist"));
 // app.use(requestLogger);
 
-let notes = [
-  {
-    id: 1,
-    content: "HTML is easy",
-    important: true,
-  },
-  {
-    id: 2,
-    content: "Browser can execute only JavaScript",
-    important: false,
-  },
-  {
-    id: 3,
-    content: "GET and POST are the most important methods of HTTP protocol",
-    important: true,
-  },
-];
-
 app.get("/", (request, response) => {
   response.send("<h1>Hello World! </h1>");
 });
 
 app.get("/api/notes", (request, response) => {
-  response.json(notes);
+  Note.find({}).then((notes) => {
+    response.json(notes);
+  });
 });
 
 app.get("/api/notes/:id", (request, response) => {
@@ -83,14 +61,15 @@ app.post("/api/notes", (request, response) => {
     });
   }
 
-  const note = {
+  const note = new Note({
     content: body.content,
     important: Boolean(body.important) || false,
-    id: generateId(),
-  };
+  });
 
-  notes = notes.concat(note);
-  response.json(note);
+  note.save().then((savedNote) => {
+    // `savedNote` también pasa por `toJSON` al enviarse como JSON
+    response.json(savedNote);
+  });
 });
 
 app.put("/api/notes/:id", (request, response) => {
@@ -107,6 +86,6 @@ app.put("/api/notes/:id", (request, response) => {
 });
 
 app.use(unknownEndpoint);
-const PORT = 3001;
+const PORT = process.env.PORT;
 app.listen(PORT);
 console.log(`Server running on port ${PORT}`);

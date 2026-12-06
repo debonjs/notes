@@ -6,14 +6,13 @@ const Note = require("./models/note");
 
 const app = express();
 
-// middlewares iniciales 
+// middlewares iniciales
 app.use(cors()); // cors
-app.use(express.json()); // parseo 
+app.use(express.json()); // parseo
 app.use(morgan("tiny")); // logs
 app.use(express.static("dist")); // archivos estaticos
 
-
-// Rutas de la aplicación 
+// Rutas de la aplicación
 // ================= GET HOME =================
 app.get("/", (request, response) => {
   response.send("<h1>Hello World! </h1>");
@@ -76,17 +75,16 @@ app.post("/api/notes", (request, response, next) => {
 
 // =================  PUT =================
 app.put("/api/notes/:id", (request, response, next) => {
-  const body = request.body;
-  const note = {
-    content: body.content,
-    important: body.important,
-  };
+  const { content, important } = request.body;
 
-  Note.findByIdAndUpdate(request.params.id, note, {
-    new: true,
-    runValidators: true,
-    context: "query",
-  })
+  Note.findByIdAndUpdate(
+    request.params.id,
+    { content, important },
+    {
+      returnDocument: "after",
+      runValidators: true,
+    },
+  )
     .then((updatedNote) => {
       if (updatedNote) {
         response.json(updatedNote);
@@ -97,7 +95,7 @@ app.put("/api/notes/:id", (request, response, next) => {
     .catch((error) => next(error));
 });
 
- // Middleware para rutas no encontradas (debe ir despues de las rutas)
+// Middleware para rutas no encontradas (debe ir despues de las rutas)
 const unknownEndpoint = (request, response) => {
   response.status(404).send({
     error: "unknown endpoint",
@@ -106,13 +104,14 @@ const unknownEndpoint = (request, response) => {
 
 app.use(unknownEndpoint);
 
-
 // ========================= handle error middleware =========================
 const errorHandler = (error, request, response, next) => {
   console.error(error.message);
 
   if (error.name === "CastError") {
     return response.status(400).send({ error: "malformatted id" });
+  } else if (error.name === "ValidationError") {
+    return response.status(400).json({ error: error.message });
   }
   next(error);
 };
